@@ -1,0 +1,26 @@
+// Puente: la app usa las mismas funciones que en Claude (db, user, downloads),
+// pero acá las cumple Firebase (base de datos + login con Google) en tu propio proyecto.
+(function(){
+  firebase.initializeApp(window.FB_CONFIG);
+  const auth=firebase.auth(),db=firebase.firestore();
+  // Guarda una copia en el teléfono: la app abre y funciona aunque no haya internet
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  const gate=document.getElementById('login');
+  const ready=new Promise(res=>{auth.onAuthStateChanged(u=>{if(u){gate.hidden=true;res(u)}else gate.hidden=false})});
+  document.getElementById('loginBtn').onclick=async()=>{
+    const p=new firebase.auth.GoogleAuthProvider();
+    const msg=document.getElementById('loginMsg');msg.textContent='';
+    try{await auth.signInWithPopup(p)}
+    catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return auth.signInWithRedirect(p);
+      if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')msg.textContent='No se pudo entrar. Revisa tu conexión y prueba otra vez.'}};
+  window.mmvSignOut=()=>auth.signOut().then(()=>{try{localStorage.clear()}catch(e){}location.reload()});
+  const downloads={async save({filename,data}){
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return {status:'saved'}}};
+  window.claude={async use(n){
+    if(n==='db')return db;
+    if(n==='user')return {id:async()=>(await ready).uid};
+    if(n==='downloads')return downloads;
+    return null}};
+  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
