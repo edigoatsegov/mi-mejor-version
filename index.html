@@ -755,7 +755,7 @@ const DEF_ACTS=[
  {id:'pasantia',t:'Ir a la pasantía',s:'',k:'e'},
  {id:'gastos',t:'Revisar gastos e ingresos',s:'Aunque no haya nada, márcalo',k:'r'},
  {id:'detalle',t:'Un detalle con mi novia',s:'Una vez por semana',k:'r',w:1},
- {id:'cardio',t:'Cardio 30 minutos',s:'Caminar, correr o bici',k:'r',w:4},
+ {id:'cardio',t:'Cardio 30 minutos',s:'Caminar, correr o bici',k:'r',w:3},
  {id:'dormir',t:'Dormir temprano',s:'Antes de las 23:00',k:'r'}];
 const SUPL=['creatina','omega3'],addSupl=l=>{const o=l.filter(x=>!SUPL.includes(x)),i=o.indexOf('despertar')+1;o.splice(i,0,...SUPL);return o};
 const week7=(lv,sa,su)=>[addSupl(su),addSupl(lv),addSupl(lv),addSupl(lv),addSupl(lv),addSupl(lv),addSupl(sa)];
@@ -780,9 +780,9 @@ let months={},cfg=null;
 try{months=JSON.parse(localStorage.getItem('mmv')||'{}')||{}}catch(e){months={}}
 try{cfg=JSON.parse(localStorage.getItem('mmv-cfg')||'null')}catch(e){cfg=null}
 const DEF_GYM=()=>{const mk=(t,l)=>({t,ex:l.map(n=>({id:'g-'+n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-'),n}))});return {1:mk('Pecho y tríceps',['Press de banca','Press inclinado con mancuernas','Aperturas','Fondos','Extensión de tríceps en polea']),2:mk('Espalda y bíceps',['Jalón al pecho','Remo con barra','Remo en máquina','Curl con barra','Curl martillo']),3:mk('Pierna',['Sentadilla','Prensa','Extensión de cuádriceps','Curl femoral','Pantorrillas']),4:mk('Hombro y trapecio',['Press militar','Elevaciones laterales','Pájaros','Encogimientos','Face pull']),5:mk('Bíceps y tríceps',['Curl con barra','Curl concentrado','Press francés','Extensión en polea','Fondos en banco'])}};
-const freshCfg=()=>({gym:DEF_GYM(),acts:JSON.parse(JSON.stringify(DEF_ACTS)),per:JSON.parse(JSON.stringify(DEF_PER)),cur:'facultad',fixed:[],cats:[],limit:0,wk:{},since:null,draft:null,off:[],ver:6});
+const freshCfg=()=>({gym:DEF_GYM(),acts:JSON.parse(JSON.stringify(DEF_ACTS)),per:JSON.parse(JSON.stringify(DEF_PER)),cur:'facultad',fixed:[],cats:[],limit:0,wk:{},since:null,draft:null,off:[],ver:7});
 function fixCfg(c){
-  const f=freshCfg();c=c&&typeof c==='object'?c:f;const v0=c===f?6:(c.ver||0);
+  const f=freshCfg();c=c&&typeof c==='object'?c:f;const v0=c===f?7:(c.ver||0);
   for(const k of Object.keys(f))if(c[k]==null)c[k]=f[k];
   if(!Array.isArray(c.acts)||!c.acts.length)c.acts=f.acts;
   if(!Array.isArray(c.per)||!c.per.length)c.per=f.per;
@@ -824,8 +824,14 @@ function fixCfg(c){
   if(v0<6){
     // Cardio 4 veces por semana (pedido 7-dic, lunes temprano): entra también en la semana que empieza hoy
     if(!c.acts.some(x=>x.id==='cardio'))c.acts.push(JSON.parse(JSON.stringify(DEF_ACTS.find(x=>x.id==='cardio'))));
-    const cm=monOf(keyOf(new Date()));if(c.wk&&c.wk[cm]&&c.wk[cm].w)c.wk[cm].w.cardio=4;
+    const cm=monOf(keyOf(new Date()));if(c.wk&&c.wk[cm]&&c.wk[cm].w)c.wk[cm].w.cardio=3;
     c.ver=6;c._mig=true;
+  }
+  if(v0<7){
+    // Cardio baja a 3 veces por semana (pedido 7-dic), también en la semana actual
+    for(const a of c.acts)if(a.id==='cardio')a.w=3;
+    const cm=monOf(keyOf(new Date()));if(c.wk&&c.wk[cm]&&c.wk[cm].w&&c.wk[cm].w.cardio)c.wk[cm].w.cardio=3;
+    c.ver=7;c._mig=true;
   }
   return c;
 }
