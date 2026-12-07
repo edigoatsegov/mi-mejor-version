@@ -10,6 +10,15 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /** La app web llama RingWidget.update({fuerza,nut,fit,phase}) cada vez que dibuja el anillo. */
 @CapacitorPlugin(name = "RingWidget")
 public class RingWidgetPlugin extends Plugin {
+  /** Reemplaza los recordatorios programados: {items:[{id,at,title,body,ring,logo}]} */
+  @PluginMethod
+  public void reminders(PluginCall call) {
+    try {
+      Reminders.setAll(getContext(), call.getArray("items", new com.getcapacitor.JSArray()));
+      call.resolve(new JSObject());
+    } catch (Exception e) { call.reject(e.getMessage()); }
+  }
+
   @PluginMethod
   public void update(PluginCall call) {
     Context ctx = getContext();
