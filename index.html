@@ -463,7 +463,7 @@ nav.tabs a.on svg{color:var(--acc)}
   <div class="grid">
     <a class="panel lvcard" href="#progreso">
       <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="rb"/><circle cx="60" cy="60" r="52" class="ra" id="iR1"/><circle cx="60" cy="60" r="40" class="rb"/><circle cx="60" cy="60" r="40" class="rc" id="iR2"/></svg><div class="rv"><b id="iFit">0%</b><span>físico</span></div></div>
-      <div><span class="lvl" id="iLv">Nivel 1</span><div class="rk" id="iRk">Decepción</div><div class="track l"><u id="iBar"></u></div><span class="cap" id="iXp"></span><div class="leg"><span><i class="la"></i>Gym <b id="iG">0</b></span><span><i class="lc"></i>Comida <b id="iN">0</b></span></div><span class="cap" id="iPhase"></span></div>
+      <div><span class="lvl" id="iLv">Nivel 1</span><div class="rk" id="iRk">Decepción</div><div class="track l"><u id="iBar"></u></div><span class="cap" id="iXp"></span><div class="leg"><span><i class="la"></i>Ejercicio <b id="iG">0</b></span><span><i class="lc"></i>Comida <b id="iN">0</b></span></div><span class="cap" id="iPhase"></span></div>
     </a>
     <div class="panel"><div class="ph"><span>Plan de hoy</span><a href="#hoy" class="vt"><i class="urg" id="iUrg" hidden></i>Ver todo</a></div><b class="kpi" id="iMis">0/0</b><div class="segs" id="iSegs"></div><div id="iNext" style="margin-top:8px"></div><div class="iwk" id="iWeekly"></div><div class="streak" id="iStreak"></div></div>
     <div class="panel"><div class="ph"><span>Gym de hoy</span><a href="#gym" id="iGymA">Anotar series</a></div><b class="kpi" id="iGym"></b><div class="gsegs" id="iGymS"></div><p class="note" id="iGymN" style="margin:8px 0 0"></p></div>
@@ -650,11 +650,11 @@ nav.tabs a.on svg{color:var(--acc)}
     </div>
     <p class="note" id="ringNote" style="margin:8px 2px 0"></p>
     <h2>Físico</h2>
-    <div class="panel"><div class="chead"><span>Puntos del gym</span><b id="cFisV">0</b></div><p class="cdesc">Sube cada día que entrenas (+3; el finde, +3 si recuperas o +2 extra) y baja si te tocaba y no fuiste (−3).</p><div class="chart" id="cFis"></div></div>
+    <div class="panel"><div class="chead"><span>Puntos de ejercicio</span><b id="cFisV">0</b></div><p class="cdesc">Sube cada día que entrenas (+3; el finde, +3 si recuperas o +2 extra) y con cada cardio (+1). Baja si te tocaba gym y no fuiste (−3).</p><div class="chart" id="cFis"></div></div>
     <h2>Comidas</h2>
     <div class="panel"><div class="chead"><span>Puntos de comida</span><b id="cComV">0</b></div><p class="cdesc">Sube con cada comida sana y baja con las regulares y las malas.</p><div class="chart" id="cCom"></div></div>
     <h2>Físico y comidas juntos</h2>
-    <div class="panel"><div class="chead"><span>Balance</span><b id="cAmbV">0</b></div><p class="cdesc">Gym y comidas sumados. Si entrenas pero comes mal una vez, ese día queda en cero.</p><div class="chart" id="cAmb"></div></div>
+    <div class="panel"><div class="chead"><span>Balance</span><b id="cAmbV">0</b></div><p class="cdesc">Ejercicio y comidas sumados. Si entrenas pero comes mal una vez, ese día queda en cero.</p><div class="chart" id="cAmb"></div></div>
     <h2>Peso <em id="wInfo"></em></h2>
     <div class="panel"><div class="chead"><span>Último registro</span><b id="wLast">—</b></div><p class="cdesc" id="wDesc">Anota tu peso una vez por semana, en ayunas y a la misma hora, para que sea comparable.</p><div id="wImc" class="imc"></div><div class="chart" id="cPeso"></div>
       <form class="add" id="wf"><input type="text" id="wkg" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="Peso en kg, ej. 72,5" aria-label="Peso en kilos"><input type="date" id="wdt" aria-label="Fecha del peso" style="flex:0 1 170px"><button class="btn2">Anotar peso</button></form>
@@ -755,6 +755,7 @@ const DEF_ACTS=[
  {id:'pasantia',t:'Ir a la pasantía',s:'',k:'e'},
  {id:'gastos',t:'Revisar gastos e ingresos',s:'Aunque no haya nada, márcalo',k:'r'},
  {id:'detalle',t:'Un detalle con mi novia',s:'Una vez por semana',k:'r',w:1},
+ {id:'cardio',t:'Cardio 30 minutos',s:'Caminar, correr o bici',k:'r',w:4},
  {id:'dormir',t:'Dormir temprano',s:'Antes de las 23:00',k:'r'}];
 const SUPL=['creatina','omega3'],addSupl=l=>{const o=l.filter(x=>!SUPL.includes(x)),i=o.indexOf('despertar')+1;o.splice(i,0,...SUPL);return o};
 const week7=(lv,sa,su)=>[addSupl(su),addSupl(lv),addSupl(lv),addSupl(lv),addSupl(lv),addSupl(lv),addSupl(sa)];
@@ -779,9 +780,9 @@ let months={},cfg=null;
 try{months=JSON.parse(localStorage.getItem('mmv')||'{}')||{}}catch(e){months={}}
 try{cfg=JSON.parse(localStorage.getItem('mmv-cfg')||'null')}catch(e){cfg=null}
 const DEF_GYM=()=>{const mk=(t,l)=>({t,ex:l.map(n=>({id:'g-'+n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-'),n}))});return {1:mk('Pecho y tríceps',['Press de banca','Press inclinado con mancuernas','Aperturas','Fondos','Extensión de tríceps en polea']),2:mk('Espalda y bíceps',['Jalón al pecho','Remo con barra','Remo en máquina','Curl con barra','Curl martillo']),3:mk('Pierna',['Sentadilla','Prensa','Extensión de cuádriceps','Curl femoral','Pantorrillas']),4:mk('Hombro y trapecio',['Press militar','Elevaciones laterales','Pájaros','Encogimientos','Face pull']),5:mk('Bíceps y tríceps',['Curl con barra','Curl concentrado','Press francés','Extensión en polea','Fondos en banco'])}};
-const freshCfg=()=>({gym:DEF_GYM(),acts:JSON.parse(JSON.stringify(DEF_ACTS)),per:JSON.parse(JSON.stringify(DEF_PER)),cur:'facultad',fixed:[],cats:[],limit:0,wk:{},since:null,draft:null,off:[],ver:5});
+const freshCfg=()=>({gym:DEF_GYM(),acts:JSON.parse(JSON.stringify(DEF_ACTS)),per:JSON.parse(JSON.stringify(DEF_PER)),cur:'facultad',fixed:[],cats:[],limit:0,wk:{},since:null,draft:null,off:[],ver:6});
 function fixCfg(c){
-  const f=freshCfg();c=c&&typeof c==='object'?c:f;const v0=c===f?5:(c.ver||0);
+  const f=freshCfg();c=c&&typeof c==='object'?c:f;const v0=c===f?6:(c.ver||0);
   for(const k of Object.keys(f))if(c[k]==null)c[k]=f[k];
   if(!Array.isArray(c.acts)||!c.acts.length)c.acts=f.acts;
   if(!Array.isArray(c.per)||!c.per.length)c.per=f.per;
@@ -819,6 +820,12 @@ function fixCfg(c){
     // Alemán pasa a 4 veces por semana y estudiar por mi cuenta a 3 (pedido 6-dic). Cuenta desde la semana siguiente
     for(const a of c.acts){if(a.id==='aleman')a.w=4;if(a.id==='estudiar')a.w=3}
     c.ver=5;c._mig=true;
+  }
+  if(v0<6){
+    // Cardio 4 veces por semana (pedido 7-dic, lunes temprano): entra también en la semana que empieza hoy
+    if(!c.acts.some(x=>x.id==='cardio'))c.acts.push(JSON.parse(JSON.stringify(DEF_ACTS.find(x=>x.id==='cardio'))));
+    const cm=monOf(keyOf(new Date()));if(c.wk&&c.wk[cm]&&c.wk[cm].w)c.wk[cm].w.cardio=4;
+    c.ver=6;c._mig=true;
   }
   return c;
 }
@@ -957,15 +964,16 @@ const rankOf=lv=>{let r=RANKS[0][1];for(const [l,n] of RANKS)if(lv>=l)r=n;return
 // Anillo de físico: del 1 del mes hasta hoy (hoy solo suma lo que ya cumpliste)
 const pct=v=>(v<0?'−':'')+Math.abs(v)+'%';
 function attrs(){
-  const tk=tkey();let gN=0,gD=0,s=0,r=0,m=0,xe=0,n=0,done=0,nd=0;
+  const tk=tkey();let gN=0,gD=0,s=0,r=0,m=0,xe=0,n=0,done=0,nd=0,cD=0,cE=0;
   for(let k=tk.slice(0,8)+'01';k<=tk;k=addD(k,1)){
+    {const T=targetsOf(monOf(k));if(T.cardio){cE+=T.cardio/7;const y=peekDay(k);if(y&&y.h.cardio)cD++}}
     const x=peekDay(k),has=x&&(Object.values(x.h).some(Boolean)||MEALS.some(([ml])=>x.m[ml]));
     if(!has&&!locked(k))continue;
     const I=info(k,x);if(k<tk)nd++;s+=I.s;r+=I.r;m+=I.m;xe+=I.xe;
     if(k===tk){gN+=I.gD;gD+=I.gD;n+=I.done;done+=I.done}else{gN+=I.gN;gD+=I.gD;n+=I.n;done+=I.done}
   }
   // Con signo: de −1 (empeorando) a 1. Gym: ir la mitad de los días es mantenerse (0). Comida: con los mismos pesos que los puntos
-  const cl=v=>Math.max(-1,Math.min(1,v)),fuerza=gN?cl((2*gD-gN)/gN):0,N=s+r+m,nut=N?cl((2*s-r-3*(m-xe)-12*xe)/(2*N)):0,dis=n?done/n:0;
+  const cl=v=>Math.max(-1,Math.min(1,v)),gym=gN?cl((2*gD-gN)/gN):0,card=cE>=1?cl(2*cD/cE-1):null,fuerza=card==null?gym:gN?gym*.75+card*.25:card,N=s+r+m,nut=N?cl((2*s-r-3*(m-xe)-12*xe)/(2*N)):0,dis=n?done/n:0;
   return {fuerza,nut,dis,nd,fit:cl(fuerza*.55+nut*.45)};
 }
 // Con menos de 3 días ya terminados en el mes el número todavía no dice mucho
@@ -1273,12 +1281,12 @@ function renderCharts(anim){chartAnim=!!anim;
   const lab=days.map(o=>dshort(o.d));
   if(ptab==='cuerpo'){
     let a=0,b=0;const fis=[],com=[],amb=[];
-    for(const o of days){a+=o.I.gym;b+=o.I.food;fis.push(a);com.push(b);amb.push(a+b)}
+    for(const o of days){o.cd=peekDay(keyOf(o.d))&&peekDay(keyOf(o.d)).h.cardio?1:0;a+=o.I.gym+o.cd;b+=o.I.food;fis.push(a);com.push(b);amb.push(a+b)}
     $('cFisV').textContent=sgn(a);$('cComV').textContent=sgn(b);$('cAmbV').textContent=sgn(a+b);
-    $('cCom').dataset.label='Puntos de comida acumulados';$('cFis').dataset.label='Puntos del gym acumulados';$('cAmb').dataset.label='Balance de gym y comidas';
-    lineChart($('cFis'),{vals:fis,labels:lab,color:'var(--c1)',tip:i=>`${dlong(days[i].d)}<br>${days[i].I.gym>0?'Entrenaste, <b>+'+days[i].I.gym+'</b>':days[i].I.gym<0?'No entrenaste, <b>−3</b>':'Sin gym'}. Total <b>${fis[i]}</b>`});
+    $('cCom').dataset.label='Puntos de comida acumulados';$('cFis').dataset.label='Puntos de ejercicio acumulados';$('cAmb').dataset.label='Balance de gym y comidas';
+    lineChart($('cFis'),{vals:fis,labels:lab,color:'var(--c1)',tip:i=>`${dlong(days[i].d)}<br>${days[i].I.gym>0?'Entrenaste, <b>+'+days[i].I.gym+'</b>':days[i].I.gym<0?'No entrenaste, <b>−3</b>':'Sin gym'}${days[i].cd?', cardio <b>+1</b>':''}. Total <b>${fis[i]}</b>`});
     lineChart($('cCom'),{vals:com,labels:lab,color:'var(--c3)',tip:i=>{const I=days[i].I;return `${dlong(days[i].d)}<br>${I.s+I.r+I.m?`${I.s} sanas, ${I.r} regulares, ${I.m} malas: <b>${sgn(I.food)}</b>`:'Sin anotar'}. Total <b>${sgn(com[i])}</b>`}});
-    lineChart($('cAmb'),{vals:amb,labels:lab,color:'var(--c2)',tip:i=>{const I=days[i].I;return `${dlong(days[i].d)}<br>Gym ${sgn(I.gym)}, comida ${sgn(I.food)}: <b>${sgn(I.gym+I.food)}</b>. Total <b>${sgn(amb[i])}</b>`}});
+    lineChart($('cAmb'),{vals:amb,labels:lab,color:'var(--c2)',tip:i=>{const I=days[i].I;return `${dlong(days[i].d)}<br>Ejercicio ${sgn(I.gym+days[i].cd)}, comida ${sgn(I.food)}: <b>${sgn(I.gym+days[i].cd+I.food)}</b>. Total <b>${sgn(amb[i])}</b>`}});
   }
   if(ptab==='nivel')renderStreaks();
   if(ptab==='cuerpo')renderPeso(chartAnim);
@@ -1315,8 +1323,8 @@ function renderProgreso(L){
   const nr=RANKS.find(([l])=>l>L.lv);
   $('psub').textContent='Nivel '+L.lv+(L.nx?'. Te '+((L.nx-L.rest)===1?'falta 1 punto':'faltan '+(L.nx-L.rest)+' puntos')+' para el '+(L.lv+1)+'.':'.')+(nr?' '+nr[1]+' empieza en el nivel '+nr[0]+'.':'');
   $('pbar').style.width=(L.nx?Math.max(0,L.rest)/L.nx*100:100)+'%';
-  const A=attrs();for(const p of ['i','p']){$(p+'R1').style.strokeDashoffset=326.7*(1-Math.abs(A.fuerza));$(p+'R1').classList.toggle('neg',A.fuerza<0);$(p+'R2').style.strokeDashoffset=251.3*(1-Math.abs(A.nut));$(p+'R2').classList.toggle('neg',A.nut<0);{const f=$(p+'Fit'),v=Math.round(A.fit*100);f.dataset.v=v;f.classList.toggle('neg',v<0);if(!f._cuOn)f.textContent=pct(v)}}$('phase').textContent=phaseOf(A.fit,A.nd);$('ringNote').textContent='El anillo cuenta desde el 1 de '+today().toLocaleDateString('es',{month:'long'})+' hasta hoy: el aro de afuera es el gym y el de adentro la comida. Si vas empeorando baja de 0 y se pone rojo; ir al gym la mitad de los días es mantenerte. Se reinicia cada mes.';renderInicio(L,A);
-  $('attrs').innerHTML=[['Gym',A.fuerza],['Comida',A.nut],['Disciplina',A.dis]].map(([n,v])=>`<div class="attr"><div><span>${n}</span><b class="${v<0?'neg':''}">${pct(Math.round(v*100)).replace('%','')}</b></div><div class="track" style="margin:5px 0 0"><u style="width:${Math.abs(v)*100}%${v<0?';background:var(--neg)':''}"></u></div></div>`).join('');
+  const A=attrs();for(const p of ['i','p']){$(p+'R1').style.strokeDashoffset=326.7*(1-Math.abs(A.fuerza));$(p+'R1').classList.toggle('neg',A.fuerza<0);$(p+'R2').style.strokeDashoffset=251.3*(1-Math.abs(A.nut));$(p+'R2').classList.toggle('neg',A.nut<0);{const f=$(p+'Fit'),v=Math.round(A.fit*100);f.dataset.v=v;f.classList.toggle('neg',v<0);if(!f._cuOn)f.textContent=pct(v)}}$('phase').textContent=phaseOf(A.fit,A.nd);$('ringNote').textContent='El anillo cuenta desde el 1 de '+today().toLocaleDateString('es',{month:'long'})+' hasta hoy: el aro de afuera es el ejercicio (gym y cardio) y el de adentro la comida. Si vas empeorando baja de 0 y se pone rojo; ir al gym la mitad de los días es mantenerte. Se reinicia cada mes.';renderInicio(L,A);
+  $('attrs').innerHTML=[['Ejercicio',A.fuerza],['Comida',A.nut],['Disciplina',A.dis]].map(([n,v])=>`<div class="attr"><div><span>${n}</span><b class="${v<0?'neg':''}">${pct(Math.round(v*100)).replace('%','')}</b></div><div class="track" style="margin:5px 0 0"><u style="width:${Math.abs(v)*100}%${v<0?';background:var(--neg)':''}"></u></div></div>`).join('');
   $('ladder').innerHTML=RANKS.map(([l,n],i)=>{const end=RANKS[i+1]?RANKS[i+1][0]-1:200;const c=L.lv>=l&&L.lv<=end?'cur':L.lv>end?'past':'';return `<div class="it ${c}"><span>${n}</span><span class="note">${end>l?'Niveles '+l+' a '+end:'Nivel '+l}</span></div>`}).join('');
   if(curView==='progreso')renderCharts();
 }
