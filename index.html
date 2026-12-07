@@ -714,13 +714,13 @@ nav.tabs a.on svg{color:var(--acc)}
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div id="lvup" role="status" aria-live="polite"><div class="n" id="lvn">2</div><div><span>Subiste de nivel</span><b id="lvr">Estancado</b></div></div>
-<div id="login" hidden style="position:fixed;inset:0;z-index:2000;background:#0f151b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;font-family:Figtree,system-ui,sans-serif">
+<div id="login" class="wait" style="position:fixed;inset:0;z-index:2000;background:#0f151b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;font-family:Figtree,system-ui,sans-serif">
 <img src="icon-192.png" alt="" width="96" height="96" style="border-radius:22px">
 <h1 style="margin:0;color:#e6ecf1;font-size:26px">Mi mejor versión</h1>
-<p style="margin:0;color:#8c9aa7;max-width:300px;line-height:1.45">Entra con tu cuenta de Google. Tus datos se guardan en tu cuenta y solo tú puedes verlos.</p>
+<p id="loginTx" style="margin:0;color:#8c9aa7;max-width:300px;line-height:1.45">Entra con tu cuenta de Google. Tus datos se guardan en tu cuenta y solo tú puedes verlos.</p>
 <button id="loginBtn" type="button" style="background:#7fa7cc;color:#0f151b;border:0;border-radius:12px;padding:14px 22px;font:600 16px Figtree,system-ui,sans-serif;min-height:48px">Entrar con Google</button>
 <p id="loginMsg" role="alert" style="margin:0;color:#ca7777;min-height:1.2em"></p></div>
-<style>#login[hidden]{display:none!important}</style>
+<style>#login[hidden]{display:none!important}#login.wait #loginBtn,#login.wait #loginTx,#login.wait h1{visibility:hidden}</style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>

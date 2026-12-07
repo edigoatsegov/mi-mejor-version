@@ -1,12 +1,14 @@
 // Puente: la app usa las mismas funciones que en Claude (db, user, downloads),
 // pero acá las cumple Firebase (base de datos + login con Google) en tu propio proyecto.
 (function(){
+  const gate=document.getElementById('login');
+  // Sin internet y sin Firebase guardado: la app abre igual con lo del teléfono
+  if(!window.firebase){gate.hidden=true;return}
   firebase.initializeApp(window.FB_CONFIG);
   const auth=firebase.auth(),db=firebase.firestore();
   // Guarda una copia en el teléfono: la app abre y funciona aunque no haya internet
   db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
-  const gate=document.getElementById('login');
-  const ready=new Promise(res=>{auth.onAuthStateChanged(u=>{if(u){gate.hidden=true;res(u)}else gate.hidden=false})});
+  const ready=new Promise(res=>{auth.onAuthStateChanged(u=>{if(u){gate.hidden=true;res(u)}else{gate.classList.remove('wait');gate.hidden=false}})});
   document.getElementById('loginBtn').onclick=async()=>{
     const p=new firebase.auth.GoogleAuthProvider();
     const msg=document.getElementById('loginMsg');msg.textContent='';
