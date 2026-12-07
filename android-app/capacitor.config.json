@@ -6,7 +6,7 @@
     "url": "https://edigoatsegov.github.io/mi-mejor-version/",
     "allowNavigation": ["edigoatsegov.github.io", "*.firebaseapp.com", "*.googleapis.com"]
   },
-  "android": { "backgroundColor": "#0f151b" },
+  "android": { "backgroundColor": "#0f151b", "adjustMarginsForEdgeToEdge": "force" },
   "plugins": {
     "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
   }
