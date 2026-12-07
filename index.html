@@ -948,7 +948,7 @@ function weekAdj(m){const end=addD(m,6);if(!locked(m)||end>=tkey()||!(cfg.wk[m]&
 function levelInfo(){
   let total=0;for(const m in months)for(const k in months[m].days)if(k<=tkey()&&!locked(k))total+=info(k,months[m].days[k]).xp;
   if(cfg.since)for(let k=cfg.since;k<=tkey();k=addD(k,1)){total+=info(k,peekDay(k)).xp;if(parseKey(k).getDay()===1)total+=weekAdj(k).pen}
-  total=Math.max(0,total);let lv=1,rest=total;
+  const debt=total<0?-total:0;total=Math.max(0,total);let lv=1,rest=total-debt;
   while(lv<MAXLV&&rest>=need(lv)){rest-=need(lv);lv++}
   return {total,lv,rest,nx:lv<MAXLV?need(lv):0};
 }
@@ -1003,7 +1003,7 @@ function syncFixed(force){
 
 function renderTop(L){
   $('date').textContent=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
-  $('lvtxt').textContent='Nivel '+L.lv;$('lvbar').style.width=(L.nx?L.rest/L.nx*100:100)+'%';
+  $('lvtxt').textContent='Nivel '+L.lv;$('lvbar').style.width=(L.nx?Math.max(0,L.rest)/L.nx*100:100)+'%';
   $('quote').textContent=phrase();
   const k=keyOf(cur),I=info(k,peekDay(k));
   $('cnt').textContent=I.done+' de '+I.n;$('cntl').textContent=k>tkey()?'planeadas ese día':isToday(cur)?'cumplidas hoy':'cumplidas ese día';
@@ -1313,7 +1313,7 @@ function renderProgreso(L){
   $('prk').textContent=rankOf(L.lv);
   const nr=RANKS.find(([l])=>l>L.lv);
   $('psub').textContent='Nivel '+L.lv+(L.nx?'. Te '+((L.nx-L.rest)===1?'falta 1 punto':'faltan '+(L.nx-L.rest)+' puntos')+' para el '+(L.lv+1)+'.':'.')+(nr?' '+nr[1]+' empieza en el nivel '+nr[0]+'.':'');
-  $('pbar').style.width=(L.nx?L.rest/L.nx*100:100)+'%';
+  $('pbar').style.width=(L.nx?Math.max(0,L.rest)/L.nx*100:100)+'%';
   const A=attrs();for(const p of ['i','p']){$(p+'R1').style.strokeDashoffset=326.7*(1-Math.abs(A.fuerza));$(p+'R1').classList.toggle('neg',A.fuerza<0);$(p+'R2').style.strokeDashoffset=251.3*(1-Math.abs(A.nut));$(p+'R2').classList.toggle('neg',A.nut<0);{const f=$(p+'Fit'),v=Math.round(A.fit*100);f.dataset.v=v;f.classList.toggle('neg',v<0);if(!f._cuOn)f.textContent=pct(v)}}$('phase').textContent=phaseOf(A.fit,A.nd);$('ringNote').textContent='El anillo cuenta desde el 1 de '+today().toLocaleDateString('es',{month:'long'})+' hasta hoy: el aro de afuera es el gym y el de adentro la comida. Si vas empeorando baja de 0 y se pone rojo; ir al gym la mitad de los días es mantenerte. Se reinicia cada mes.';renderInicio(L,A);
   $('attrs').innerHTML=[['Gym',A.fuerza],['Comida',A.nut],['Disciplina',A.dis]].map(([n,v])=>`<div class="attr"><div><span>${n}</span><b class="${v<0?'neg':''}">${pct(Math.round(v*100)).replace('%','')}</b></div><div class="track" style="margin:5px 0 0"><u style="width:${Math.abs(v)*100}%${v<0?';background:var(--neg)':''}"></u></div></div>`).join('');
   $('ladder').innerHTML=RANKS.map(([l,n],i)=>{const end=RANKS[i+1]?RANKS[i+1][0]-1:200;const c=L.lv>=l&&L.lv<=end?'cur':L.lv>end?'past':'';return `<div class="it ${c}"><span>${n}</span><span class="note">${end>l?'Niveles '+l+' a '+end:'Nivel '+l}</span></div>`}).join('');
@@ -1321,7 +1321,7 @@ function renderProgreso(L){
 }
 function renderInicio(L,A){
   const h=new Date().getHours();$('greet').textContent=(h<12&&h>=5?'Buen día':h<19&&h>=5?'Buenas tardes':'Buenas noches')+', '+myName();
-  $('iLv').textContent='Nivel '+L.lv;$('iRk').textContent=rankOf(L.lv);$('iBar').style.width=(L.nx?L.rest/L.nx*100:100)+'%';
+  $('iLv').textContent='Nivel '+L.lv;$('iRk').textContent=rankOf(L.lv);$('iBar').style.width=(L.nx?Math.max(0,L.rest)/L.nx*100:100)+'%';
   $('iXp').textContent=L.nx?((L.nx-L.rest)===1?'1 punto':(L.nx-L.rest)+' puntos')+' para el nivel '+(L.lv+1):'Nivel máximo';
   const k=tkey(),d=peekDay(k),I=info(k,d);
   $('iMis').textContent=I.done+'/'+I.n;
