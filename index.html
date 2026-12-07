@@ -1359,7 +1359,16 @@ function buildN(){try{
     if(wd===0){const mon=monOf(k),T=targetsOf(mon),miss=[];for(const id in T){const a=actById(id),f=T[id]-weekCount(mon,id);if(a&&f>0)miss.push(f+' de '+a.t.toLowerCase())}
       if(miss.length)add(700+i,at(k,18),'Se cierra la semana.','Te falta'+(miss.length>1||!miss[0].startsWith('1 ')?'n ':' ')+list(miss.slice(0,3),miss.length>3)+'. A medianoche empieza a restar.')}
   }
-  {const d=peekDay(t0),I=info(t0,d),S=streaks();if(S.now>=2&&I.n&&!I.done)add(800,at(t0,20),'Tu racha de '+S.now+' días está en juego.','Todavía no marcaste nada hoy.')}
+  {const d=peekDay(t0),I=info(t0,d),S=streaks();
+    if(I.n&&!I.done)add(800,at(t0,20),'Todavía no marcaste nada hoy.',(S.now>=2?pick(['No pierdas tu progreso: llevas '+S.now+' días seguidos.','Sé disciplinado. Llevas '+S.now+' días seguidos.'],t0):pick(['No pierdas tu progreso.','Sé disciplinado.'],t0)));
+    if(I.n&&I.done===I.n)add(810,at(t0,21,30),'Día cumplido.',pick(['Hiciste todo. Siéntete orgulloso.','Todo hecho. Así se llega.'],t0),{ring:true})}
+  // Lunes 08:00: cómo te fue la semana (si es domingo, con lo que llevas; se recalcula si abres la app)
+  {const wd=parseKey(t0).getDay(),m=wd===1?addD(monOf(t0),-7):wd===0?monOf(t0):null;
+    if(m){let n=0,dn=0;for(let i=0;i<7;i++){const k=addD(m,i),I=info(k,peekDay(k));n+=I.n;dn+=I.done}
+      {const T=targetsOf(m);for(const id in T){n+=T[id];dn+=Math.min(T[id],weekCount(m,id))}}
+      const r=n?dn/n:1,pc=Math.round(r*100),mon=wd===1?t0:addD(t0,1);
+      if(r<.5)add(850,at(mon,8),'Semana mala.',pick(['Cumpliste el '+pc+'%. Así no vas a ser nadie.','Así no vas a ser nadie. Esta semana se corrige.'],mon));
+      else if(r>=.8)add(850,at(mon,8),'Gran semana.','Cumpliste el '+pc+'%. Siéntete orgulloso.',{logo:true})}}
   {const M=month(mk(t0)),T=totals(M),lim=+cfg.limit||0,key='mmv-n-gasto';
     if(lim&&T.exp>=lim*.8){let seen='';try{seen=localStorage.getItem(key)||''}catch(e){}
       if(seen!==mk(t0)){try{localStorage.setItem(key,mk(t0))}catch(e){}nExtra.push({id:950,at:now+2000,title:'Cuidado con tu billetera.',body:'Ya gastaste el '+Math.round(T.exp/lim*100)+'% del límite del mes. No eres millonario.'})}}}
