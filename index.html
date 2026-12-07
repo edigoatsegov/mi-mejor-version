@@ -1012,6 +1012,11 @@ function renderTop(L){
   $('week').innerHTML=['L','M','M','J','V','S','D'].map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const kk=keyOf(d),s=info(kk,peekDay(kk)),fut=d>t;
     return `<div class="${kk===tkey()?'now':''}"><span class="col"><u style="height:${fut||!s.n?0:s.done/s.n*100}%"></u></span>${l}</div>`}).join('');
 }
+// Lo que quitaste con la × se puede volver a poner (si era una excepción, la recuperás)
+function backOf(k){if(!canMark(k))return [];const d=peekDay(k);
+  if(locked(k))return exOf(k).map(e=>actById(e.id)).filter(Boolean);
+  if(!d||!d.pe)return [];const T=targetsOf(monOf(k)),cur=new Set(planOf(k,d).map(a=>a.id));
+  return tpl(parseKey(k).getDay()).filter(id=>!cur.has(id)&&!isOff(k,id)&&!(id in T)).map(actById).filter(Boolean)}
 function renderHoy(){
   const k=keyOf(cur),d=peekDay(k),wd=cur.getDay(),fut=k>tkey(),I=info(k,d);
   $('dname').textContent=dlabel(cur);
@@ -1020,7 +1025,7 @@ function renderHoy(){
   $('perName').innerHTML='<span>Estás en</span>'+cfg.per.map(p=>`<button type="button" data-mom="${esc(p.id)}" class="${p.id===cfg.cur?'on':''}" aria-pressed="${p.id===cfg.cur}">${esc(p.n)}</button>`).join('');
   // Facultad o pasantía: si ese día no hay (feriado, sin clases), se quita sin gastar excepciones
   const offAble=k>=tkey()?I.plan.filter(a=>a.id==='facultad'||a.id==='pasantia'):[];
-  $('offBox').innerHTML=offAble.map(a=>`<button type="button" data-off="${esc(a.id)}">${k===tkey()?'Hoy':'Ese día'} no hay ${a.id==='facultad'?'facultad':'pasantía'}</button>`).join('');
+  $('offBox').innerHTML=offAble.map(a=>`<button type="button" data-off="${esc(a.id)}">${k===tkey()?'Hoy':'Ese día'} no hay ${a.id==='facultad'?'facultad':'pasantía'}</button>`).join('')+backOf(k).map(x=>`<button type="button" data-back="${esc(x.id)}">↺ Volver a poner: ${esc(x.t)}</button>`).join('');
   $('habits').innerHTML=I.plan.length?I.plan.map(a=>{
     const ok=!!(d&&d.h[a.id]);
     const sub=[a.s,a.k==='g'&&wd===6?'Plus del sábado':''].filter(Boolean).join('. ');
@@ -1413,7 +1418,11 @@ function setMoment(id){if(!cfg.per.some(p=>p.id===id)||id===cfg.cur)return;cfg.c
   if(!lk){const d=peekDay(tkey());if(d&&!d.pe)delete d.p}
   saveCfg();changed(tkey());toast('Ahora estás en '+P.n+(lk?'. Cuenta desde mañana; hoy sigue igual.':'. Cuenta desde hoy.'))}
 $('perName').addEventListener('click',e=>{const b=e.target.closest('[data-mom]');if(b)setMoment(b.dataset.mom)});
-$('offBox').addEventListener('click',e=>{const id=e.target.dataset.off;if(!id)return;const k=keyOf(cur);if(k<tkey())return;
+$('offBox').addEventListener('click',e=>{const bk=e.target.dataset.back;if(bk){const k=keyOf(cur),a=actById(bk);
+    if(locked(k)){const w=cfg.wk[monOf(k)];if(w)w.ex=(w.ex||[]).filter(x=>!(x.d===k&&x.id===bk));saveCfg()}
+    else{const d=day(k),o=tpl(parseKey(k).getDay());d.p=[...new Set([...(d.p||planOf(k,d).map(a=>a.id)),bk])].sort((x,y)=>o.indexOf(x)-o.indexOf(y))}
+    changed(k);toast((a?a.t:'Actividad')+': otra vez en tu plan');return}
+const id=e.target.dataset.off;if(!id)return;const k=keyOf(cur);if(k<tkey())return;
   if(!isOff(k,id))cfg.off.push({d:k,id});const d=peekDay(k);if(d)delete d.h[id];saveCfg();changed(k);toast((id==='facultad'?'Sin facultad':'Sin pasantía')+(k===tkey()?' hoy':' ese día')+'. No resta.')});
 $('exList').addEventListener('click',e=>{const id=e.target.dataset.unoff;if(!id)return;const k=keyOf(cur);cfg.off=cfg.off.filter(o=>!(o.d===k&&o.id===id));saveCfg();changed(k)});
 let exOpen=null;
