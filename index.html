@@ -1345,7 +1345,7 @@ function buildN(){try{
   const list=(a,more)=>more?a.join(', ')+' y más':a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
   for(let i=0;i<7;i++){const k=addD(t0,i),d=peekDay(k),wd=parseKey(k).getDay(),plan=planOf(k,d),h=(d&&d.h)||{};
     const pend=plan.filter(a=>!h[a.id]);
-    if(wd>=1&&wd<=5&&plan.length)add(100+i,at(k,6),pick(['Buenos días. Hoy no te decepciones.','Arriba. Nadie lo va a hacer por ti.','Buenos días. Hoy cuenta.'],k),'Tienes '+plural(plan.length,'cosa','cosas')+' en el plan.',{logo:true});
+    if(wd>=1&&wd<=5&&plan.length)add(100+i,at(k,6,15),pick(['Buenos días. Hoy no te decepciones.','Arriba. Nadie lo va a hacer por ti.','Buenos días. Hoy cuenta.'],k),'Tienes '+plural(plan.length,'cosa','cosas')+' en el plan.',{logo:true});
     const g=plan.find(a=>a.k==='g'),D=gymDay(wd);
     if(wd>=1&&wd<=5&&g&&!h[g.id])add(200+i,at(k,7),pick(['Espero que ya estés en el gym.','¿Ya estás entrenando?'],k),(D&&D.t?'Hoy toca '+D.t.toLowerCase()+'. ':'')+'Marca tus pesos.',{logo:true});
     // 22:00 junta lo que falta del plan (sin despertar/dormir) y las comidas sin anotar, para no mandar dos avisos
