@@ -1334,6 +1334,37 @@ function renderProgreso(L){
   $('ladder').innerHTML=RANKS.map(([l,n],i)=>{const end=RANKS[i+1]?RANKS[i+1][0]-1:200;const c=L.lv>=l&&L.lv<=end?'cur':L.lv>end?'past':'';return `<div class="it ${c}"><span>${n}</span><span class="note">${end>l?'Niveles '+l+' a '+end:'Nivel '+l}</span></div>`}).join('');
   if(curView==='progreso')renderCharts();
 }
+
+// Recordatorios (solo en la app de Android): se recalculan cada vez que la app dibuja Inicio
+let nT,nExtra=[];
+function schedN(){if(!window.mmvNotify)return;clearTimeout(nT);nT=setTimeout(buildN,1500)}
+function buildN(){try{
+  const out=[],now=Date.now(),t0=tkey(),pick=(a,k)=>a[(parseKey(k).getDate()+a.length)%a.length];
+  const at=(k,h,m)=>{const x=parseKey(k);x.setHours(h,m||0,0,0);return x.getTime()};
+  const add=(id,ts,title,body,o)=>{if(ts>now)out.push(Object.assign({id,at:ts,title,body},o||{}))};
+  const list=(a,more)=>more?a.join(', ')+' y más':a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+  for(let i=0;i<7;i++){const k=addD(t0,i),d=peekDay(k),wd=parseKey(k).getDay(),plan=planOf(k,d),h=(d&&d.h)||{};
+    const pend=plan.filter(a=>!h[a.id]);
+    if(wd>=1&&wd<=5&&plan.length)add(100+i,at(k,6),pick(['Buenos días. Hoy no te decepciones.','Arriba. Nadie lo va a hacer por ti.','Buenos días. Hoy cuenta.'],k),'Tienes '+plural(plan.length,'cosa','cosas')+' en el plan.',{logo:true});
+    const g=plan.find(a=>a.k==='g'),D=gymDay(wd);
+    if(wd>=1&&wd<=5&&g&&!h[g.id])add(200+i,at(k,7),pick(['Espero que ya estés en el gym.','¿Ya estás entrenando?'],k),(D&&D.t?'Hoy toca '+D.t.toLowerCase()+'. ':'')+'Marca tus pesos.',{logo:true});
+    // 22:00 junta lo que falta del plan (sin despertar/dormir) y las comidas sin anotar, para no mandar dos avisos
+    const late=pend.filter(a=>a.id!=='despertar'&&a.id!=='dormir'),noMeal=!Object.values((d&&d.m)||{}).some(Boolean);
+    if(late.length){const names=late.slice(0,3).map(a=>a.t.toLowerCase());if(noMeal)names.push('anotar tus comidas');
+      const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+      add(300+i,at(k,22),'Te faltan '+late.length+' de hoy.',cap(list(names,late.length>3))+'. Todavía estás a tiempo.',{ring:true})}
+    else if(noMeal)add(400+i,at(k,21),'No anotaste lo que comiste.',pick(['Lo que no se anota, no se mejora.','Anota tus comidas de hoy antes de dormir.'],k));
+    if(plan.some(a=>a.id==='dormir')&&!h.dormir)add(500+i,at(k,23),'Hora de dormir.',pick(['Tienes que dormir y recuperarte.','Tu cuerpo se recupera durmiendo, no con el celular.'],k)+(wd>=0&&wd<=4?' Mañana hay gym.':''));
+    if(i<2)for(const w of weeklyToday(k).filter(w=>w.must)){add(600+i*10+out.filter(x=>x.id>=600+i*10&&x.id<610+i*10).length,at(k,13),w.a.t+' viene atrasado.','Llevas '+w.c+' de '+w.n+' y la semana se termina. Hoy es el día.')}
+    if(wd===0){const mon=monOf(k),T=targetsOf(mon),miss=[];for(const id in T){const a=actById(id),f=T[id]-weekCount(mon,id);if(a&&f>0)miss.push(f+' de '+a.t.toLowerCase())}
+      if(miss.length)add(700+i,at(k,18),'Se cierra la semana.','Te falta'+(miss.length>1||!miss[0].startsWith('1 ')?'n ':' ')+list(miss.slice(0,3),miss.length>3)+'. A medianoche empieza a restar.')}
+  }
+  {const d=peekDay(t0),I=info(t0,d),S=streaks();if(S.now>=2&&I.n&&!I.done)add(800,at(t0,20),'Tu racha de '+S.now+' días está en juego.','Todavía no marcaste nada hoy.')}
+  {const M=month(mk(t0)),T=totals(M),lim=+cfg.limit||0,key='mmv-n-gasto';
+    if(lim&&T.exp>=lim*.8){let seen='';try{seen=localStorage.getItem(key)||''}catch(e){}
+      if(seen!==mk(t0)){try{localStorage.setItem(key,mk(t0))}catch(e){}nExtra.push({id:950,at:now+2000,title:'Cuidado con tu billetera.',body:'Ya gastaste el '+Math.round(T.exp/lim*100)+'% del límite del mes. No eres millonario.'})}}}
+  window.mmvNotify(out.concat(nExtra.filter(x=>x.at>now-60000)));
+}catch(e){console.warn('recordatorios',e)}}
 function renderInicio(L,A){
   const h=new Date().getHours();$('greet').textContent=(h<12&&h>=5?'Buen día':h<19&&h>=5?'Buenas tardes':'Buenas noches')+', '+myName();
   $('iLv').textContent='Nivel '+L.lv;$('iRk').textContent=rankOf(L.lv);$('iBar').style.width=(L.nx?Math.max(0,L.rest)/L.nx*100:100)+'%';
@@ -1346,6 +1377,7 @@ function renderInicio(L,A){
   const items=pend.map(x=>row(x.id,x.t)).concat(wt.map(w=>row(w.a.id,w.a.t,`<small class="sug ${w.must?'neg':''}">${w.must?(w.left===1?'Sugerido: hoy se cierra la semana, llevas '+w.c+' de '+w.n:'Sugerido: si no es hoy, no llegas a '+w.n):'Sugerido para hoy · llevas '+w.c+' de '+w.n}</small>`)));
   $('iNext').innerHTML=!I.n&&!wt.length?'<p class="cap" style="margin:6px 0 0">Hoy no tienes nada planeado.</p>':items.length?`<div class="list" style="border-radius:10px">`+items.join('')+`</div>`:'<p class="cap" style="margin:6px 0 0">Cumpliste todo. Bien hecho.</p>';
   renderIGym(k,d);
+  schedN();
   $('iMeal').innerHTML=`${I.s} <small>${I.s===1?'sana':'sanas'}, ${plural(I.r,'regular','regulares')}, ${plural(I.m,'mala','malas')}</small>`;
   $('iDots').innerHTML=MEALS.map(([m,t])=>{const v=d&&d.m[m];return `<div><i class="${v==='s'?'s':v==='m'||v==='e'?'m':''}" ${v==='r'?'style="background:var(--lvl)"':''}></i>${t}</div>`}).join('');
   const M=month(mk(k)),T=totals(M),g=+M.goal||0,lim=+cfg.limit||0;
@@ -1405,7 +1437,7 @@ function changed(k){
   save(k?mk(k):null);render();
   const L=cached(levelInfo);if(L.lv>lastLv)levelUp(L.lv);else if(L.lv<lastLv)levelDown(L.lv);lastLv=L.lv;
 }
-let lvT;function levelUp(n){notice('',n-1,'Subiste de nivel',rankOf(n),n)}
+let lvT;function levelUp(n){notice('',n-1,'Subiste de nivel',rankOf(n),n);nExtra.push({id:900,at:Date.now()+1500,title:'EXCELENTE.',body:'Nivel '+n+'. Te estás acercando a quien quieres ser.',logo:true});schedN()}
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
 // Doble toque para borrar
 // Borrar en dos toques: el primero convierte la × en un botón rojo "Borrar"; el segundo borra.

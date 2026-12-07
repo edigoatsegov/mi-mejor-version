@@ -30,6 +30,9 @@
     const o={fuerza:+A.fuerza||0,nut:+A.nut||0,fit:+A.fit||0,phase:phase||'',label:new Date().toLocaleDateString('es',{month:'long'})};
     const k=JSON.stringify(o);if(k===lastRing)return;lastRing=k;
     NP.RingWidget.update(o).catch(()=>{})};
+  // Recordatorios programados en el teléfono (solo en la app de Android)
+  let lastN='';
+  if(NP&&NP.RingWidget)window.mmvNotify=items=>{const k=JSON.stringify(items);if(k===lastN)return;lastN=k;NP.RingWidget.reminders({items}).catch(()=>{})};
   const downloads={async save({filename,data}){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return {status:'saved'}}};
