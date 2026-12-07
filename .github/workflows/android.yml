@@ -20,17 +20,22 @@ jobs:
           KS: ${{ secrets.ANDROID_KEYSTORE }}
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -z "$KS" ] || [ -z "$GS" ]; then echo "Faltan los secretos ANDROID_KEYSTORE / GOOGLE_SERVICES_JSON"; exit 1; fi
+          PW="${{ secrets.ANDROID_KEY_PASS }}"
+          [ -z "$KS" ] && echo "::error::Falta el secreto ANDROID_KEYSTORE"
+          [ -z "$GS" ] && echo "::error::Falta el secreto GOOGLE_SERVICES_JSON"
+          [ -z "$PW" ] && echo "::error::Falta el secreto ANDROID_KEY_PASS"
+          if [ -z "$KS" ] || [ -z "$GS" ] || [ -z "$PW" ]; then exit 1; fi
+          echo "$GS" | python3 -c "import json,sys;d=json.load(sys.stdin);print('::notice::google-services ok, oauth_client:',sum(len(c.get('oauth_client',[])) for c in d['client']))" || echo "::error::GOOGLE_SERVICES_JSON no es un JSON válido"
           echo "$KS" | base64 -d > android-app/android/app/mmv-release.jks
           printf '%s' "$GS" > android-app/android/app/google-services.json
       - name: Preparar
         working-directory: android-app
-        run: npm ci && npx cap sync android
+        run: (npm ci && npx cap sync android) > prep.log 2>&1 || { tail -15 prep.log | sed 's/^/::error::/'; exit 1; }
       - name: Compilar APK
         working-directory: android-app/android
         env:
           ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        run: chmod +x gradlew && (./gradlew assembleRelease --no-daemon > build.log 2>&1 || { grep -E 'error|What went wrong|FAILED|Exception' -A3 build.log | head -40 | sed 's/^/::error::/'; exit 1; })
       - name: Renombrar
         run: cp android-app/android/app/build/outputs/apk/release/app-release.apk mi-mejor-version.apk
       - name: Publicar para descargar
