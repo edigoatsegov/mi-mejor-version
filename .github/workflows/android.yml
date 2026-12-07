@@ -1,0 +1,43 @@
+name: App de Android
+on:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Revisar secretos
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE }}
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$GS" ]; then echo "Faltan los secretos ANDROID_KEYSTORE / GOOGLE_SERVICES_JSON"; exit 1; fi
+          echo "$KS" | base64 -d > android-app/android/app/mmv-release.jks
+          printf '%s' "$GS" > android-app/android/app/google-services.json
+      - name: Preparar
+        working-directory: android-app
+        run: npm ci && npx cap sync android
+      - name: Compilar APK
+        working-directory: android-app/android
+        env:
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - name: Renombrar
+        run: cp android-app/android/app/build/outputs/apk/release/app-release.apk mi-mejor-version.apk
+      - name: Publicar para descargar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-${{ github.run_number }}
+          name: App de Android ${{ github.run_number }}
+          body: Descargá mi-mejor-version.apk desde el celular e instalalo.
+          files: mi-mejor-version.apk
+          make_latest: true

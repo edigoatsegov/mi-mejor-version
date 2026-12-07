@@ -9,13 +9,27 @@
   // Guarda una copia en el teléfono: la app abre y funciona aunque no haya internet
   db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
   const ready=new Promise(res=>{auth.onAuthStateChanged(u=>{if(u){gate.hidden=true;res(u)}else{gate.classList.remove('wait');gate.hidden=false}})});
+  // Dentro de la app de Android: Google no deja entrar desde la vista web, así que se usa el login nativo
+  const NP=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?Capacitor.Plugins:null;
   document.getElementById('loginBtn').onclick=async()=>{
     const p=new firebase.auth.GoogleAuthProvider();
     const msg=document.getElementById('loginMsg');msg.textContent='';
+    if(NP&&NP.FirebaseAuthentication){
+      try{const r=await NP.FirebaseAuthentication.signInWithGoogle();
+        await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential.idToken))}
+      catch(e){msg.textContent='No se pudo entrar. '+((e&&e.message)||'')}
+      return}
     try{await auth.signInWithPopup(p)}
     catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return auth.signInWithRedirect(p);
       if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')msg.textContent='No se pudo entrar. Revisa tu conexión y prueba otra vez.'}};
-  window.mmvSignOut=()=>auth.signOut().then(()=>{try{localStorage.clear()}catch(e){}location.reload()});
+  window.mmvSignOut=()=>(NP&&NP.FirebaseAuthentication?NP.FirebaseAuthentication.signOut().catch(()=>{}):Promise.resolve()).then(()=>auth.signOut()).then(()=>{try{localStorage.clear()}catch(e){}location.reload()});
+  // Widget del anillo en la pantalla de inicio (solo en la app de Android)
+  let lastRing='';
+  window.mmvRing=(A,phase)=>{
+    if(!NP||!NP.RingWidget)return;
+    const o={fuerza:+A.fuerza||0,nut:+A.nut||0,fit:+A.fit||0,phase:phase||'',label:new Date().toLocaleDateString('es',{month:'long'})};
+    const k=JSON.stringify(o);if(k===lastRing)return;lastRing=k;
+    NP.RingWidget.update(o).catch(()=>{})};
   const downloads={async save({filename,data}){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return {status:'saved'}}};

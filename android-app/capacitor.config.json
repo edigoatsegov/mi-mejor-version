@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.edigoatsegov.mmv",
+  "appName": "Mi mejor versión",
+  "webDir": "www",
+  "server": {
+    "url": "https://edigoatsegov.github.io/mi-mejor-version/",
+    "allowNavigation": ["edigoatsegov.github.io", "*.firebaseapp.com", "*.googleapis.com"]
+  },
+  "android": { "backgroundColor": "#0f151b" },
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+  }
+}

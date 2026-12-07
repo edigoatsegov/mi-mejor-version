@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+  android:orientation="vertical" android:gravity="center" android:padding="10dp"
+  android:background="@drawable/widget_bg">
+  <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="Anillo" />
+  <TextView android:id="@+id/phase" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:layout_marginTop="4dp" android:textColor="#e3e9ef" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
+  <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:textColor="#8796a5" android:textSize="11sp" android:maxLines="1" />
+</LinearLayout>
