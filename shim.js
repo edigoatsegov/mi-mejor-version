@@ -33,7 +33,16 @@
   // Recordatorios programados en el teléfono (solo en la app de Android)
   let lastN='';
   if(NP&&NP.RingWidget)window.mmvNotify=items=>{const k=JSON.stringify(items);if(k===lastN)return;lastN=k;NP.RingWidget.reminders({items}).catch(()=>{})};
+  // Compartir archivos (extractos, copia) con el menú de Android: WhatsApp, Drive, etc.
+  if(NP&&NP.Filesystem&&NP.Share)window.mmvShareFile=async(blob,name)=>{
+    const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+    const w=await NP.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+    await NP.Share.share({title:name,files:[w.uri]}).catch(e=>{if(!/cancel/i.test(String(e&&e.message)))throw e})};
+  // Huella para desbloquear Dinero y Fotos (solo si el teléfono la tiene configurada)
+  if(NP&&NP.BiometricAuthNative)NP.BiometricAuthNative.checkBiometry().then(c=>{if(c&&c.isAvailable)window.mmvBio=async reason=>{
+    try{await NP.BiometricAuthNative.internalAuthenticate({reason,androidTitle:'Mi mejor versión',androidSubtitle:reason,cancelTitle:'Usar PIN',allowDeviceCredential:false,androidConfirmationRequired:false});return true}catch(e){return false}}}).catch(()=>{});
   const downloads={async save({filename,data}){
+    if(window.mmvShareFile){await window.mmvShareFile(new Blob([data],{type:'application/json'}),filename);return {status:'saved'}}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return {status:'saved'}}};
   window.claude={async use(n){
