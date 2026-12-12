@@ -632,13 +632,7 @@ nav.tabs a.on svg{color:var(--acc)}
     <div class="msp" id="msp" hidden></div>
     <button class="btn" id="mgo">Anotar gasto</button><button class="btn2" type="button" id="mcancel" hidden>Cancelar</button>
   </form>
-  <h2>Límite de gasto del mes</h2>
-  <div class="panel">
-    <div class="goal"><span id="ltxt">Sin límite</span><b id="lpct"></b></div>
-    <div class="track"><u id="lbar"></u></div>
-    <p class="note" id="lnote" style="margin:4px 0 0"></p>
-    <form id="lf" class="add"><input type="text" id="li" class="gs" inputmode="numeric" autocomplete="off" placeholder="Límite mensual en Gs." aria-label="Límite de gasto"><button class="btn2">Guardar límite</button></form>
-  </div>
+<!-- Límite de gasto quitado (pedido 12-dic) -->
   <h2>Gastos fijos <em id="fxTot"></em></h2>
   <div class="list" id="fxList"></div>
   <form id="fxf" class="add"><input type="text" id="fxt" maxlength="40" placeholder="Ej. Cuota del gym" aria-label="Nombre del gasto fijo"><input type="text" id="fxa" class="gs" inputmode="numeric" autocomplete="off" placeholder="Monto por mes" aria-label="Monto por mes"><button class="btn2">Agregar fijo</button></form>
@@ -712,7 +706,7 @@ nav.tabs a.on svg{color:var(--acc)}
     <h2 style="margin-top:0">Economía</h2>
     <div class="panel"><div class="chead"><span>Lo que entró, por mes</span></div><div class="leg"><span><i class="l1"></i>De tus padres</span><span><i class="l2"></i>Generado por ti</span></div><div class="chart" id="cEco"></div></div>
     <h2>Costos</h2>
-    <div class="panel"><div class="chead"><span>Gastado este mes</span><b id="cCosV">Gs. 0</b></div><p class="cdesc" id="cCosD">La línea punteada es tu límite.</p><div class="chart" id="cCos"></div></div>
+    <div class="panel"><div class="chead"><span>Gastado este mes</span><b id="cCosV">Gs. 0</b></div><p class="cdesc" id="cCosD">Lo que gastaste en el mes, día a día.</p><div class="chart" id="cCos"></div></div>
   </div>
 
   <div class="pv" data-pv="nivel">
@@ -1355,12 +1349,12 @@ function renderDinero(){
   if(!editing&&(!$('mdate').value||mk($('mdate').value)!==mcur))$('mdate').value=thisM?tkey():mcur+'-01';
   const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),el=thisM?today().getDate():dim;
   // Límite
-  const lim=+cfg.limit||0;
+  const lim=0;if($('ltxt')){
   $('ltxt').textContent=lim?money(T.exp)+' de '+money(lim):'Todavía no pusiste un límite';
   $('lpct').textContent=lim?Math.round(T.exp/lim*100)+'%':'';$('lpct').className=lim&&T.exp>lim?'neg':'';
   $('lbar').style.width=(lim?Math.min(100,T.exp/lim*100):0)+'%';$('lbar').style.background=lim&&T.exp>lim?'var(--neg)':'';
   $('lnote').textContent=!lim?'Ponle un tope a lo que gastas por mes y te aviso cuando te acerques.':T.exp>lim?'Te pasaste por '+money(T.exp-lim)+'.':thisM?'Te quedan '+money(lim-T.exp)+' para el resto del mes, unos '+money((lim-T.exp)/Math.max(1,dim-el+1))+' por día.':'Te sobraron '+money(lim-T.exp)+'.';
-  if(document.activeElement!==$('li'))$('li').value=lim?gsf(lim):'';
+  if(document.activeElement!==$('li'))$('li').value=lim?gsf(lim):'';}
   // Fijos
   const fxM=M.fx||{};
   $('fxTot').textContent=T.fx?money(T.fx)+' este mes':'';
@@ -1495,8 +1489,8 @@ function renderCharts(anim){chartAnim=!!anim;
     const pd=Array(dn).fill(0);for(const x of M.mov)if(x.t==='g'){const dd=parseKey(x.k).getDate();if(dd<=dn)pd[dd-1]+=x.a}
     for(let i=0;i<dn;i++){acc+=pd[i];cum.push(acc);labs.push(String(i+1))}
     if(cum.length===1){cum.unshift(fxSum(M));labs.unshift('')}
-    const lim=+cfg.limit||0;$('cCosV').textContent=money(acc);$('cCosV').className=lim&&acc>lim?'neg':'';
-    $('cCosD').textContent=lim?(acc>lim?'Te pasaste de tu límite por '+money(acc-lim)+'.':'La línea punteada es tu límite: te quedan '+money(lim-acc)+'.'):'Pon un límite en Dinero para verlo aquí como una línea.';
+    const lim=0;$('cCosV').textContent=money(acc);$('cCosV').className=lim&&acc>lim?'neg':'';
+    $('cCosD').textContent=lim?(acc>lim?'Te pasaste de tu límite por '+money(acc-lim)+'.':'La línea punteada es tu límite: te quedan '+money(lim-acc)+'.'):'Lo que gastaste en el mes, día a día.';
     $('cCos').dataset.label='Gasto acumulado del mes';
     lineChart($('cCos'),{vals:cum,labels:labs,color:'var(--c4)',ref:lim||null,fmt:short,tip:i=>`Día ${labs[i]||1}<br>Ese día <b>${money(i===0&&labs[0]===''?fxSum(M):pd[+labs[i]-1]||0)}</b><br>Acumulado <b>${money(cum[i])}</b>`});
   }
@@ -1547,7 +1541,7 @@ function buildN(){try{
       const r=n?dn/n:1,pc=Math.round(r*100),mon=wd===1?t0:addD(t0,1);
       if(r<.5)add(850,at(mon,8),'Semana mala.',pick(['Cumpliste el '+pc+'%. Así no vas a ser nadie.','Así no vas a ser nadie. Esta semana se corrige.'],mon));
       else if(r>=.8)add(850,at(mon,8),'Gran semana.','Cumpliste el '+pc+'%. Siéntete orgulloso.',{logo:true})}}
-  {const M=month(mk(t0)),T=totals(M),lim=+cfg.limit||0,key='mmv-n-gasto';
+  {const M=month(mk(t0)),T=totals(M),lim=0,key='mmv-n-gasto';
     if(false&&lim&&T.exp>=lim*.8){let seen='';try{seen=localStorage.getItem(key)||''}catch(e){}
       if(seen!==mk(t0)){try{localStorage.setItem(key,mk(t0))}catch(e){}nExtra.push({id:950,at:now+2000,title:'Cuidado con tu billetera.',body:'Ya gastaste el '+Math.round(T.exp/lim*100)+'% del límite del mes. No eres millonario.'})}}}
   window.mmvNotify(out.concat(nExtra.filter(x=>x.at>now-60000)));
@@ -1567,7 +1561,7 @@ function renderInicio(L,A){
   schedN();
   $('iMeal').innerHTML=`${I.s} <small>${I.s===1?'sana':'sanas'}, ${plural(I.r,'regular','regulares')}, ${plural(I.m,'mala','malas')}</small>`;
   $('iDots').innerHTML=MEALS.map(([m,t])=>{const v=d&&d.m[m];return `<div><i class="${v==='s'?'s':v==='m'||v==='e'?'m':''}" ${v==='r'?'style="background:var(--lvl)"':''}></i>${t}</div>`}).join('');
-  const M=month(mk(k)),T=totals(M),g=goalOf(M),lim=+cfg.limit||0;
+  const M=month(mk(k)),T=totals(M),g=goalOf(M),lim=0;
   $('iSav').textContent=money(T.sav);$('iSav').className='kpi '+(T.sav<0?'neg':'');
   $('iInEx').textContent='Entró '+money(T.inc)+', gastaste '+money(T.exp);
   $('iGoal').style.width=(g?Math.min(100,Math.max(0,T.sav)/g*100):0)+'%';
@@ -1743,7 +1737,7 @@ $('mlist').addEventListener('click',e=>{const id=e.target.dataset.mdel;
   const r=e.target.closest('[data-med]');if(r)startEdit(r.dataset.med,r.dataset.mk)});
 $('mlist').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const r=e.target.closest('[data-med]');if(r&&e.target===r)startEdit(r.dataset.med,r.dataset.mk)});
 $('gf').addEventListener('submit',e=>{e.preventDefault();month(mcur).goal=gsv($('gi'));if(mcur>=tkey().slice(0,7)){cfg.goalDef=gsv($('gi'));saveCfg()}$('gi').blur();changed(mcur+'-01');toast('Meta guardada')});
-$('lf').addEventListener('submit',e=>{e.preventDefault();cfg.limit=gsv($('li'));$('li').blur();cfgChanged();toast('Límite guardado')});
+if($('lf'))$('lf').addEventListener('submit',e=>{e.preventDefault();cfg.limit=gsv($('li'));$('li').blur();cfgChanged();toast('Límite guardado')});
 $('fxf').addEventListener('submit',e=>{e.preventDefault();const t=$('fxt').value.trim().slice(0,40),a=gsv($('fxa'));if(!t){$('fxt').focus();return}if(!(a>0)){$('fxa').focus();return}
   cfg.fixed.push({id:'x'+uid(),t,a,on:true});$('fxt').value='';$('fxa').value='';saveCfg();syncFixed(true);render();toast('Gasto fijo agregado')});
 $('fxList').addEventListener('click',e=>{const b=e.target.closest('[data-fxskip]');if(!b)return;const id=b.dataset.fxskip,f=cfg.fixed.find(x=>x.id===id);if(!f)return;
@@ -2140,7 +2134,7 @@ $('bkConfirm').addEventListener('click',e=>{const b=e.target.dataset.bk;if(!b)re
   bkData=null;$('bkConfirm').innerHTML=''});
 $('rsf').addEventListener('submit',async e=>{e.preventDefault();if($('rsi').value.trim().toLowerCase()!=='borrar'){$('rsi').focus();toast('Escribe borrar para confirmar');return}
   // Cada mes queda vacío (también en tu cuenta) y el plan vuelve al de fábrica; tu nombre se mantiene
-  // Se borra lo registrado; tu configuración (semana tipo, metas, actividades, gastos fijos, límite, nombre) se queda
+  // Se borra lo registrado; tu configuración (semana tipo, metas, actividades, gastos fijos, nombre) se queda
   for(const m in months){months[m]={days:{},mov:[],goal:0};dirty.add(m)}
   cfg.wk={};cfg.off=[];cfg.peso=[];cfg.draft=null;cfg.since=nextMon();save(null);saveCfg();
   for(const p of photos.slice()){await delPhoto(p.id)}
