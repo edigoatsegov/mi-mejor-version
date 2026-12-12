@@ -623,7 +623,7 @@ nav.tabs a.on svg{color:var(--acc)}
   </div>
   <h2 id="mfh">Anotar un movimiento</h2>
   <form id="mf" class="add" style="margin-top:0">
-    <div class="kind" id="kind"><button type="button" data-k="g" class="on">Gasto</button><button type="button" data-k="i">Ingreso</button></div>
+    <div class="kind" id="kind"><button type="button" data-k="g" class="on">Gasto</button><button type="button" data-k="i">Ingreso</button><button type="button" data-k="r">Me devolvieron</button></div>
     <input type="text" id="ma" class="gs" inputmode="numeric" autocomplete="off" placeholder="Monto en Gs." aria-label="Monto" style="flex:1 1 130px">
     <select id="mc" aria-label="Categoría" style="flex:1 1 150px"></select>
     <input type="text" id="mco" maxlength="30" placeholder="¿En qué fue?" aria-label="Otra categoría" style="flex:1 1 150px" hidden>
@@ -643,12 +643,12 @@ nav.tabs a.on svg{color:var(--acc)}
   <div class="list" id="fxList"></div>
   <form id="fxf" class="add"><input type="text" id="fxt" maxlength="40" placeholder="Ej. Cuota del gym" aria-label="Nombre del gasto fijo"><input type="text" id="fxa" class="gs" inputmode="numeric" autocomplete="off" placeholder="Monto por mes" aria-label="Monto por mes"><button class="btn2">Agregar fijo</button></form>
   <p class="note">Los fijos activos se suman solos a los gastos de cada mes. Apágalo con el interruptor y deja de contar desde este mes. Si un mes no lo pagaste, toca «Este mes no lo pagué» y solo ese mes no cuenta.</p>
-  <h2>Meta de ahorro</h2>
+  <h2>Meta de ganancia del mes</h2>
   <div class="panel">
     <div class="goal"><span id="gtxt">Todavía no tienes meta</span><b id="gpct"></b></div>
     <div class="track p"><u id="gbar"></u></div>
     <p class="note" id="proj" style="margin:4px 0 0"></p>
-    <form id="gf" class="add"><input type="text" id="gi" class="gs" inputmode="numeric" autocomplete="off" placeholder="Meta del mes en Gs." aria-label="Meta de ahorro"><button class="btn2">Guardar meta</button></form>
+    <form id="gf" class="add"><input type="text" id="gi" class="gs" inputmode="numeric" autocomplete="off" placeholder="Cuánto quieres que te quede este mes" aria-label="Meta de ganancia del mes"><button class="btn2">Guardar meta</button></form>
   </div>
   <h2>Costos del mes <em id="ctot"></em></h2>
   <div class="panel"><div class="wks" id="cwk" role="tablist" aria-label="Ver costos de"></div><div id="cats"></div></div>
@@ -973,11 +973,11 @@ function info(k,d){if(IC){const c=IC.get(k);if(c&&c.d===d)return c.r;const r=inf
 const AREAS=[['f','Físico'],['d','Disciplina'],['e','Estudio'],['m','Dinero']];
 const areaOf=a=>a.k==='g'||a.id==='cardio'||a.id==='creatina'||a.id==='omega3'?'f':a.k==='e'?'e':a.id==='gastos'?'m':'d';
 // Dinero: +2 por cada ingreso del que mandas al menos 10% a ahorro/emergencia; el domingo +3/−3 según si gastaste dentro de tu límite semanal
-function moneyPts(k,wd){if(!cfg.areasSince||k<cfg.areasSince)return 0;let p=0;const M=months[mk(k)];
-  if(M)for(const x of M.mov||[])if(x.t==='i'&&x.k===k&&x.sp){const d0=(cfg.cuentas||[{id:'dia'}])[0].id,sv=Object.keys(x.sp).reduce((a,id)=>a+(id!==d0?+x.sp[id]||0:0),0);if(sv>=x.a*.1)p+=2}
-  if(wd===0&&k<tkey()&&+cfg.limit>0&&cfg.mWeek!==false){const mon=addD(k,-6);let g=0;for(let i=0;i<7;i++){const q=addD(mon,i),Q=months[mk(q)];if(Q)for(const x of Q.mov||[])if(x.t==='g'&&x.k===q)g+=x.a}
-    const Mk=month(mk(k)),dim=new Date(parseKey(k).getFullYear(),parseKey(k).getMonth()+1,0).getDate(),wl=Math.max(0,(+cfg.limit-fxSum(Mk))*7/dim);p+=g<=wl?3:-3}
-  return p}
+const goalOf=M=>+(M&&M.goal)||+cfg.goalDef||0;
+function moneyPts(k,wd){if(!cfg.areasSince||k<cfg.areasSince)return 0;
+  // Dinero: al cerrar el mes (último día, ya pasado): +10 si llegaste a tu meta de ganancia, +3 si quedaste positivo, −10 si quedó negativo
+  const nx=addD(k,1);if(nx.slice(0,7)===k.slice(0,7)||nx>tkey())return 0;const M=months[mk(k)];if(!M)return 0;
+  const T=totals(month(mk(k))),g=goalOf(M);return g>0&&T.sav>=g?10:T.sav>0?3:T.sav<0?-10:0}
 function info0(k,d){
   const wd=parseKey(k).getDay(),plan=planOf(k,d),h=d?d.h:{};
   let n=plan.length,done=0,gym=0,act=0,gN=0,gD=0,eN=0,eD=0,miss=0;const ar={f:0,d:0,e:0,m:0};
@@ -1210,8 +1210,8 @@ function catOptions(k,sel){
 }
 function setKind(k,sel){
   kind=k;document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));spEd=false;if(typeof renderSplit==='function')renderSplit();
-  $('mc').innerHTML=catOptions(k,sel);$('mco').hidden=true;
-  $('mgo').textContent=editing?'Guardar cambios':k==='g'?'Anotar gasto':'Anotar ingreso';
+  $('mc').innerHTML=catOptions(k==='r'?'g':k,sel);$('mco').hidden=true;
+  $('mgo').textContent=editing?'Guardar cambios':k==='g'?'Anotar gasto':k==='r'?'Anotar devolución':'Anotar ingreso';
 }
 // Montos en Gs.: se escriben con puntos de miles (1.250.000) y se leen como número
 const gsf=n=>String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),gsv=el=>+String(el.value).replace(/\D/g,'')||0;
@@ -1236,7 +1236,7 @@ function xData(){const [a,b]=xRange(),inc=[],gas=[],fix=[];
   const by=(x,y)=>x.k<y.k?-1:x.k>y.k?1:0;inc.sort(by);gas.sort(by);fix.sort(by);
   const sum=l=>l.reduce((s,x)=>s+(+x.a||0),0);return {a,b,inc,gas,fix,ti:sum(inc),tg:sum(gas),tf:sum(fix)}}
 function xCanvas(){const D=xData(),o={i:$('xI').checked,g:$('xG').checked,f:$('xF').checked,s:$('xS').checked};
-  const W=1080,P=72,rows=[];const sec=(t,l,sign,tot)=>{rows.push({h:t,tot,sign});if(!l.length)rows.push({empty:1});for(const x of l)rows.push({k:x.k,d:x.d||x.c||'',c:x.c&&x.d?x.c:'',a:+x.a||0,sign})};
+  const W=1080,P=72,rows=[];const sec=(t,l,sign,tot)=>{rows.push({h:t,tot,sign});if(!l.length)rows.push({empty:1});for(const x of l)rows.push({k:x.k,d:x.d||x.c||'',c:(x.rf?'Devolución':'')+(x.c&&x.d?(x.rf?' · ':'')+x.c:''),a:Math.abs(+x.a||0),sign:x.a<0?-sign:sign})};
   if(o.i)sec('Ingresos',D.inc,1,D.ti);if(o.g)sec('Gastos',D.gas,-1,D.tg);if(o.f)sec('Gastos fijos',D.fix,-1,D.tf);
   const H=P+150+(o.s?190:0)+rows.reduce((h,r)=>h+(r.h?96:r.empty?56:64),0)+90;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -1366,7 +1366,7 @@ function renderDinero(){
   $('fxTot').textContent=T.fx?money(T.fx)+' este mes':'';
   $('fxList').innerHTML=cfg.fixed.length?cfg.fixed.map(f=>`<div class="fx ${f.on?'':'off'}"><input type="checkbox" class="sw" data-fxon="${esc(f.id)}" ${f.on?'checked':''} aria-label="${esc(f.t)} activo"><span class="t">${esc(f.t)}<small>${!f.on?'Apagado':(M.fxNo||[]).includes(f.id)?`No lo pagaste ${thisM?'este':'ese'} mes. <button type="button" class="lnk" data-fxskip="${esc(f.id)}">Volver a contarlo</button>`:`Se suma cada mes. <button type="button" class="lnk" data-fxskip="${esc(f.id)}">${thisM?'Este':'Ese'} mes no lo pagué</button>`}</small></span><span class="a num">${money(f.a)}</span><button class="x" data-fxdel="${esc(f.id)}" aria-label="Borrar ${esc(f.t)}">×</button></div>`).join(''):'<p class="empty">Sin gastos fijos. Agrega los que se repiten cada mes, como la cuota del gym.</p>';
   // Meta
-  const g=+M.goal||0;
+  const g=goalOf(M);
   $('gtxt').textContent=g?money(Math.max(T.sav,0))+' de '+money(g):'Todavía no tienes meta para este mes';
   $('gpct').textContent=g?Math.round(Math.max(0,T.sav)/g*100)+'%':'';
   $('gbar').style.width=(g?Math.min(100,Math.max(0,T.sav)/g*100):0)+'%';
@@ -1388,7 +1388,7 @@ function renderDinero(){
   const cs=Object.entries(byc).sort((a,b)=>b[1]-a[1]),cm=cs.length?cs[0][1]:1,ctot=cs.reduce((a,c)=>a+c[1],0);
   $('ctot').textContent=T.exp?money(T.exp):'';
   $('cats').innerHTML=cs.length?cs.map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><span><i style="width:${v/cm*100}%"></i></span><b>${money(v)} <span class="note">${Math.round(v/ctot*100)}%</span></b></div>`).join('')+(cwSel>=0&&T.fx?'<p class="note" style="margin:8px 0 0">Los gastos fijos se cuentan en el mes, no por semana.</p>':''):`<p class="empty">${cwSel<0?'Cuando anotes gastos, aquí verás en qué se va tu dinero.':'No anotaste gastos esa semana.'}</p>`;
-  const pd=Array(dim).fill(0);for(const x of M.mov)if(x.t==='g'){pd[parseKey(x.k).getDate()-1]+=x.a}
+  const pd=Array(dim).fill(0);for(const x of M.mov)if(x.t==='g'){pd[parseKey(x.k).getDate()-1]+=x.a}for(let i=0;i<dim;i++)pd[i]=Math.max(0,pd[i]);
   const pm=Math.max(1,...pd);
   $('daily').innerHTML=pd.map((v,i)=>`<i class="${i+1>el?'fut':''}" style="height:${v/pm*100}%" title="Día ${i+1}: ${money(v)}"></i>`).join('');
   $('dlab').innerHTML=`<span>1</span><span>${Math.ceil(dim/2)}</span><span>${dim}</span>`;
@@ -1400,7 +1400,7 @@ function renderDinero(){
   const sec=(t,v)=>`<div class="msec"><b>${t}</b><span>${v}</span></div>`;
   $('mlist').innerHTML=(ks.length||fxH)?(fxH?sec('Gastos fijos','−'+money(fxSum(M)))+fxH:'')+(ks.length?sec('Gastos e ingresos del día a día',plural(M.mov.length,'movimiento','movimientos')):'')+ks.map(k=>{const l=groups[k],net=l.reduce((a,x)=>a+(x.t==='i'?x.a:-x.a),0);
     return `<div class="dhead"><span>${parseKey(k).toLocaleDateString('es',{weekday:'long',day:'numeric'})}</span><span>${net>=0?'+':''}${money(net)}</span></div>`+
-    [...l].reverse().map(x=>`<div class="mv ${editing===x.id?'ed':''}" data-med="${esc(x.id)}" data-mk="${esc(x.k)}" tabindex="0" role="button" aria-label="Editar ${esc(x.d||catName(x.c))}"><span class="t">${esc(x.d||catName(x.c))}<small>${esc(catName(x.c))}</small></span><span class="a ${x.t==='i'?'pos':'neg'}">${x.t==='i'?'+':'−'}${money(x.a)}</span><button class="x" data-mdel="${esc(x.id)}" data-mk="${esc(x.k)}" aria-label="Borrar movimiento">×</button></div>`).join('')}).join(''):'<p class="empty">No hay movimientos este mes. Anota el primero arriba.</p>';
+    [...l].reverse().map(x=>`<div class="mv ${editing===x.id?'ed':''}" data-med="${esc(x.id)}" data-mk="${esc(x.k)}" tabindex="0" role="button" aria-label="Editar ${esc(x.d||catName(x.c))}"><span class="t">${esc(x.d||catName(x.c))}<small>${x.rf?'Devolución · ':''}${esc(catName(x.c))}</small></span><span class="a ${x.t==='i'||x.rf?'pos':'neg'}">${x.t==='i'||x.rf?'+':'−'}${money(Math.abs(x.a))}</span><button class="x" data-mdel="${esc(x.id)}" data-mk="${esc(x.k)}" aria-label="Borrar movimiento">×</button></div>`).join('')}).join(''):'<p class="empty">No hay movimientos este mes. Anota el primero arriba.</p>';
 }
 
 // Gráficos (SVG propio, con detalle al pasar el dedo)
@@ -1548,7 +1548,7 @@ function buildN(){try{
       if(r<.5)add(850,at(mon,8),'Semana mala.',pick(['Cumpliste el '+pc+'%. Así no vas a ser nadie.','Así no vas a ser nadie. Esta semana se corrige.'],mon));
       else if(r>=.8)add(850,at(mon,8),'Gran semana.','Cumpliste el '+pc+'%. Siéntete orgulloso.',{logo:true})}}
   {const M=month(mk(t0)),T=totals(M),lim=+cfg.limit||0,key='mmv-n-gasto';
-    if(lim&&T.exp>=lim*.8){let seen='';try{seen=localStorage.getItem(key)||''}catch(e){}
+    if(false&&lim&&T.exp>=lim*.8){let seen='';try{seen=localStorage.getItem(key)||''}catch(e){}
       if(seen!==mk(t0)){try{localStorage.setItem(key,mk(t0))}catch(e){}nExtra.push({id:950,at:now+2000,title:'Cuidado con tu billetera.',body:'Ya gastaste el '+Math.round(T.exp/lim*100)+'% del límite del mes. No eres millonario.'})}}}
   window.mmvNotify(out.concat(nExtra.filter(x=>x.at>now-60000)));
 }catch(e){console.warn('recordatorios',e)}}
@@ -1567,11 +1567,11 @@ function renderInicio(L,A){
   schedN();
   $('iMeal').innerHTML=`${I.s} <small>${I.s===1?'sana':'sanas'}, ${plural(I.r,'regular','regulares')}, ${plural(I.m,'mala','malas')}</small>`;
   $('iDots').innerHTML=MEALS.map(([m,t])=>{const v=d&&d.m[m];return `<div><i class="${v==='s'?'s':v==='m'||v==='e'?'m':''}" ${v==='r'?'style="background:var(--lvl)"':''}></i>${t}</div>`}).join('');
-  const M=month(mk(k)),T=totals(M),g=+M.goal||0,lim=+cfg.limit||0;
+  const M=month(mk(k)),T=totals(M),g=goalOf(M),lim=+cfg.limit||0;
   $('iSav').textContent=money(T.sav);$('iSav').className='kpi '+(T.sav<0?'neg':'');
   $('iInEx').textContent='Entró '+money(T.inc)+', gastaste '+money(T.exp);
   $('iGoal').style.width=(g?Math.min(100,Math.max(0,T.sav)/g*100):0)+'%';
-  $('iGoalT').textContent=(g?'Meta: '+money(g):'Sin meta de ahorro')+(lim?(T.exp>lim?'. Te pasaste del límite.':'. Te quedan '+money(lim-T.exp)+' de tu límite.'):'');
+  $('iGoalT').textContent=(g?'Meta: '+money(g):'Sin meta de ganancia')+(lim?(T.exp>lim?'. Te pasaste del límite.':'. Te quedan '+money(lim-T.exp)+' de tu límite.'):'');
   $('iG').textContent=pct(Math.round(A.fuerza*100)).replace('%','');$('iN').textContent=pct(Math.round(A.nut*100)).replace('%','');$('iPhase').textContent='Físico de '+today().toLocaleDateString('es',{month:'long'})+': '+phaseOf(A.fit,A.nd).toLowerCase();renderIPhoto();
   let wk=0;const t=today(),mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
   for(let i=0;i<7;i++){const dd=new Date(mon);dd.setDate(mon.getDate()+i);if(dd<=t)wk+=info(keyOf(dd),peekDay(keyOf(dd))).xp}
@@ -1730,19 +1730,19 @@ $('mf').addEventListener('submit',e=>{e.preventDefault();const a=gsv($('ma'));if
   let sp=null;if(kind==='i'){sp=readSplit(a);if(Object.values(sp).some(v=>v<0)){toast('Lo que repartiste es más que el ingreso');return}}
   const was=editing;
   if(editing){for(const m in months){const M=months[m];const i=M.mov.findIndex(x=>x.id===editing);if(i>=0){M.mov.splice(i,1);save(m)}}}
-  month(mk(k)).mov.push(Object.assign({id:editing||uid(),t:kind,a,d:$('md').value.trim().slice(0,80),c,k},sp?{sp}:{}));
-  $('mco').value='';mcur=mk(k);changed(k);stopEdit();setKind(kind);toast(was?'Cambios guardados':kind==='g'?'Gasto anotado':'Ingreso anotado')});
+  month(mk(k)).mov.push(Object.assign({id:editing||uid(),t:kind==='r'?'g':kind,a:kind==='r'?-a:a,d:$('md').value.trim().slice(0,80),c,k},sp?{sp}:{},kind==='r'?{rf:1}:{}));
+  $('mco').value='';mcur=mk(k);changed(k);stopEdit();setKind(kind);toast(was?'Cambios guardados':kind==='g'?'Gasto anotado':kind==='r'?'Devolución anotada: resta de tus gastos':'Ingreso anotado')});
 $('mcancel').onclick=stopEdit;
 function startEdit(id,k){const x=month(mk(k)).mov.find(m=>m.id===id);if(!x)return;editing=id;
-  setKind(x.t,x.t==='g'?catName(x.c):(ICATS.includes(x.c)?x.c:src(x)==='y'?'Generado por mí':'Otro'));
-  $('ma').value=gsf(x.a);$('md').value=x.d||'';$('mdate').value=x.k;$('mfh').textContent='Editar movimiento';
+  setKind(x.rf?'r':x.t,x.t==='g'?catName(x.c):(ICATS.includes(x.c)?x.c:src(x)==='y'?'Generado por mí':'Otro'));
+  $('ma').value=gsf(Math.abs(x.a));$('md').value=x.d||'';$('mdate').value=x.k;$('mfh').textContent='Editar movimiento';
   if(x.t==='i'&&x.sp){spEd=true;renderSplit();for(const id in x.sp){const el=$('msp').querySelector(`[data-sp="${id}"]`);if(el)el.value=gsf(x.sp[id])}renderSplit()}$('mcancel').hidden=false;$('mgo').textContent='Guardar cambios';
   renderDinero();$('mfh').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('ma').focus({preventScroll:true}),300)}
 $('mlist').addEventListener('click',e=>{const id=e.target.dataset.mdel;
   if(id){const k=e.target.dataset.mk;confirmTap(e.target,()=>{const M=month(mk(k));M.mov=M.mov.filter(x=>x.id!==id);if(editing===id)stopEdit();changed(k);toast('Movimiento borrado')});return}
   const r=e.target.closest('[data-med]');if(r)startEdit(r.dataset.med,r.dataset.mk)});
 $('mlist').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const r=e.target.closest('[data-med]');if(r&&e.target===r)startEdit(r.dataset.med,r.dataset.mk)});
-$('gf').addEventListener('submit',e=>{e.preventDefault();month(mcur).goal=gsv($('gi'));$('gi').blur();changed(mcur+'-01');toast('Meta guardada')});
+$('gf').addEventListener('submit',e=>{e.preventDefault();month(mcur).goal=gsv($('gi'));if(mcur>=tkey().slice(0,7)){cfg.goalDef=gsv($('gi'));saveCfg()}$('gi').blur();changed(mcur+'-01');toast('Meta guardada')});
 $('lf').addEventListener('submit',e=>{e.preventDefault();cfg.limit=gsv($('li'));$('li').blur();cfgChanged();toast('Límite guardado')});
 $('fxf').addEventListener('submit',e=>{e.preventDefault();const t=$('fxt').value.trim().slice(0,40),a=gsv($('fxa'));if(!t){$('fxt').focus();return}if(!(a>0)){$('fxa').focus();return}
   cfg.fixed.push({id:'x'+uid(),t,a,on:true});$('fxt').value='';$('fxa').value='';saveCfg();syncFixed(true);render();toast('Gasto fijo agregado')});
