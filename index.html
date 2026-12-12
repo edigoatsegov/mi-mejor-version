@@ -1323,10 +1323,12 @@ function accFlows(){const f={};for(const c of accs())f[c.id]=0;const d0=accs()[0
   for(const m in months){const M=month(m);for(const x of M.mov){if(x.t==='i'){if(x.sp){for(const id in x.sp)if(id in f)f[id]+=+x.sp[id]||0}else f[d0]+=x.a}else if(x.t==='g')f[d0]-=x.a}f[d0]-=fxSum(M)}
   return f}
 function accBal(){const f=accFlows(),b=cfg.accBase||{},o={};for(const c of accs())o[c.id]=(+b[c.id]||0)+f[c.id];return o}
-function renderBal(){const B=accBal(),L=accs(),tot=L.reduce((s,c)=>s+B[c.id],0);
+let balAuto=0;
+function renderBal(){const B=accBal(),L=accs(),tot=L.reduce((s,c)=>s+B[c.id],0);$('balEd').textContent=cfg.accBase?'Ajustar':'Cargar saldos';
+  if(!cfg.accBase&&!balAuto&&!isLocked()&&curView==='dinero'){balAuto=1;setTimeout(()=>{if($('balF').hidden)$('balEd').click()},0)}
   $('balV').textContent=money(tot);$('balV').className='kpi '+(tot<0?'neg':'');
   $('accL').innerHTML=L.map(c=>`<div><span><b>${esc(c.n)}</b>${esc(c.r||'')}${c.p?' · '+c.p+'%':''}</span><span class="num ${B[c.id]<0?'neg':''}">${money(B[c.id])}</span></div>`).join('');
-  $('balC').textContent=cfg.accBase?'Se actualiza solo con cada ingreso y gasto. Si no coincide con tu banco, toca «Ajustar».':'Toca «Ajustar» y escribe cuánto tienes hoy en cada cuenta. Desde ahí se actualiza solo.'}
+  $('balC').textContent=cfg.accBase?'Se actualiza solo con cada ingreso y gasto. Si no coincide con tu banco, toca «Ajustar».':'Escribe cuánto tienes hoy en cada cuenta (mira tu app del banco). Desde ahí se actualiza solo con lo que anotes.'}
 $('balEd').onclick=()=>{const f=$('balF');f.hidden=!f.hidden;if(f.hidden)return;const B=accBal();
   $('accF').innerHTML=accs().map((c,i)=>`<div class="accrow"><input type="text" maxlength="24" data-an="${i}" value="${esc(c.n)}" aria-label="Nombre de la cuenta ${i+1}"><input type="text" inputmode="numeric" maxlength="3" data-ap="${i}" value="${c.p}" aria-label="Porcentaje de ${esc(c.n)}"><input type="text" class="gs" inputmode="numeric" data-ab="${i}" value="${gsf(Math.max(0,B[c.id]))}" placeholder="Saldo de hoy" aria-label="Saldo de hoy en ${esc(c.n)}" style="grid-column:1/-1"><small>${esc(c.r||'')}: nombre, % de cada ingreso y cuánto hay hoy</small></div>`).join('')};
 $('balNo').onclick=()=>{$('balF').hidden=true};
