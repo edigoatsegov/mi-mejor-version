@@ -807,7 +807,7 @@ let months={},cfg=null;
 try{months=JSON.parse(localStorage.getItem('mmv')||'{}')||{}}catch(e){months={}}
 try{cfg=JSON.parse(localStorage.getItem('mmv-cfg')||'null')}catch(e){cfg=null}
 const DEF_GYM=()=>{const mk=(t,l)=>({t,ex:l.map(n=>({id:'g-'+n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-'),n}))});return {1:mk('Pecho y tríceps',['Press de banca','Press inclinado con mancuernas','Aperturas','Fondos','Extensión de tríceps en polea']),2:mk('Espalda y bíceps',['Jalón al pecho','Remo con barra','Remo en máquina','Curl con barra','Curl martillo']),3:mk('Pierna',['Sentadilla','Prensa','Extensión de cuádriceps','Curl femoral','Pantorrillas']),4:mk('Hombro y trapecio',['Press militar','Elevaciones laterales','Pájaros','Encogimientos','Face pull']),5:mk('Bíceps y tríceps',['Curl con barra','Curl concentrado','Press francés','Extensión en polea','Fondos en banco'])}};
-const freshCfg=()=>({gym:DEF_GYM(),acts:JSON.parse(JSON.stringify(DEF_ACTS)),per:JSON.parse(JSON.stringify(DEF_PER)),cur:'facultad',fixed:[],cats:[],limit:0,wk:{},since:null,draft:null,off:[],ver:9,areasSince:keyOf(new Date())});
+const freshCfg=()=>({gym:DEF_GYM(),acts:JSON.parse(JSON.stringify(DEF_ACTS)),per:JSON.parse(JSON.stringify(DEF_PER)),cur:'facultad',fixed:[],cats:[],limit:0,wk:{},since:null,draft:null,off:[],ver:10,areasSince:keyOf(new Date())});
 function fixCfg(c){
   const f=freshCfg();c=c&&typeof c==='object'?c:f;const v0=c===f?8:(c.ver||0);
   for(const k of Object.keys(f))if(c[k]==null)c[k]=f[k];
@@ -863,6 +863,9 @@ function fixCfg(c){
   // Nivel por áreas y puntos de dinero (pedido 12-dic): rigen desde hoy, sin tocar lo ya ganado
   if(v0<8){if(!c.areasSince)c.areasSince=keyOf(new Date());c.ver=8;c._mig=true}
   if(v0<9){if(c.cuentas&&!c.cuentas.some(a=>a.id==='efe'))c.cuentas.push({id:'efe',n:'Efectivo',r:'En mano',p:0});c.ver=9;c._mig=true}
+  if(v0<10){if(c.cuentas){const g=id=>c.cuentas.find(a=>a.id===id);const aho=g('aho'),eme=g('eme'),dia=g('dia');
+    if(aho){aho.r='Día a día';aho.p=50}if(eme)eme.p=20;if(!g('bol'))c.cuentas.push({id:'bol',n:'Bolsa (Banco Familiar)',r:'Inversión',p:30});if(dia){dia.arch=1;dia.p=0}
+    const ord=['aho','eme','bol','efe'];c.cuentas.sort((a,b)=>(a.arch?99:ord.indexOf(a.id)<0?50:ord.indexOf(a.id))-(b.arch?99:ord.indexOf(b.id)<0?50:ord.indexOf(b.id)));c.accBase=null}c.ver=10;c._mig=true}
   return c;
 }
 
@@ -1314,11 +1317,11 @@ function renderAreas(L){const g=L.gate,wk={f:0,d:0,e:0,m:0},t=tkey();for(let k=m
     return `<div class="ar ${ok?'ok':v<0?'neg':''}"><b>${n}</b><div class="bar"><u style="width:${(w*100).toFixed(0)}%"></u></div><span class="v">${ok?'✓ ':''}${v>0?'+':''}${v} en el nivel<br>${wk[a]>0?'+':''}${wk[a]} esta semana</span></div>`}).join('');
   $('arNote').textContent=L.stuck?'Barra llena, pero estás trabado: te falta sumar en '+L.stuck.join(' y ')+'. Para subir tienes que avanzar en todo.':'Para pasar de nivel necesitas la barra llena y que cada área llegue a su llave. Si un área se queda atrás, quedas trabado.'}
 // Cuentas: cada ingreso se reparte entre tus cuentas (por porcentaje, se puede corregir); los gastos salen de la de día a día
-const DEF_ACC=()=>[{id:'dia',n:'Mango',r:'Día a día',p:50},{id:'aho',n:'GNB',r:'Ahorro',p:30},{id:'eme',n:'Banco Familiar',r:'Emergencia',p:20},{id:'efe',n:'Efectivo',r:'En mano',p:0}];
-const accs=()=>cfg.cuentas||(cfg.cuentas=DEF_ACC());
-const accName=id=>{const c=accs().find(a=>a.id===id);return c?c.n:'Cuenta'};
+const DEF_ACC=()=>[{id:'aho',n:'GNB',r:'Día a día',p:50},{id:'eme',n:'Banco Familiar',r:'Emergencia',p:20},{id:'bol',n:'Bolsa (Banco Familiar)',r:'Inversión',p:30},{id:'efe',n:'Efectivo',r:'En mano',p:0}];
+const accAll=()=>cfg.cuentas||(cfg.cuentas=DEF_ACC()),accs=()=>accAll().filter(c=>!c.arch);
+const accName=id=>{const c=accAll().find(a=>a.id===id);return c?c.n:'Cuenta'};
 function accSplit(a){const L=accs(),o={};let used=0;for(const c of L.slice(1)){const v=Math.round(a*(+c.p||0)/100/1000)*1000;o[c.id]=v;used+=v}o[L[0].id]=a-used;return o}
-function accFlows(){const f={};for(const c of accs())f[c.id]=0;const d0=accs()[0].id;
+function accFlows(){const f={};for(const c of accAll())f[c.id]=0;const d0=accs()[0].id;
   for(const m in months){const M=month(m);for(const x of M.mov){if(x.t==='i'){if(x.sp){for(const id in x.sp)if(id in f)f[id]+=+x.sp[id]||0}else f[d0]+=x.a}else if(x.t==='g'){const id=x.ac in f?x.ac:d0;f[id]-=x.a}else if(x.t==='t'){if(x.from in f)f[x.from]-=x.a;if(x.to in f)f[x.to]+=x.a}}f[d0]-=fxSum(M)}
   return f}
 function accBal(){const f=accFlows(),b=cfg.accBase||{},o={};for(const c of accs())o[c.id]=(+b[c.id]||0)+f[c.id];return o}
@@ -1333,7 +1336,7 @@ $('balEd').onclick=()=>{const f=$('balF');f.hidden=!f.hidden;if(f.hidden)return;
 $('balNo').onclick=()=>{$('balF').hidden=true};
 $('balF').addEventListener('submit',e=>{e.preventDefault();const L=accs(),ps=L.map((_,i)=>parseInt($('accF').querySelector(`[data-ap="${i}"]`).value,10)||0);
   if(ps.reduce((a,b)=>a+b,0)!==100){toast('Los porcentajes tienen que sumar 100');return}
-  const f=accFlows(),base={};L.forEach((c,i)=>{const n=$('accF').querySelector(`[data-an="${i}"]`).value.trim();if(n)c.n=n.slice(0,24);c.p=ps[i];const v=gsv($('accF').querySelector(`[data-ab="${i}"]`));base[c.id]=(v>=0?v:0)-f[c.id]});
+  const f=accFlows(),base={...(cfg.accBase||{})};L.forEach((c,i)=>{const n=$('accF').querySelector(`[data-an="${i}"]`).value.trim();if(n)c.n=n.slice(0,24);c.p=ps[i];const v=gsv($('accF').querySelector(`[data-ab="${i}"]`));base[c.id]=(v>=0?v:0)-f[c.id]});
   cfg.accBase=base;saveCfg();$('balF').hidden=true;renderBal();toast('Cuentas actualizadas')});
 // Reparto del ingreso al anotarlo
 let spEd=false;
